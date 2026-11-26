@@ -2,21 +2,18 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(UserProfile.self) private var profile
-    @State private var showNotifications = false
+    @State private var showNotifications   = false
     @State private var showPersonalization = false
-    @State private var showAppearance = false
-    @State private var showAbout = false
+    @State private var showAbout           = false
+    @State private var showDecisionLog     = false
 
     var body: some View {
         ZStack {
             DuskTheme.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Green header area (matches prototype)
-                Spacer()
-                    .frame(height: 80)
+                Spacer().frame(height: 80)
 
-                // Settings card
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Settings")
                         .font(.system(size: 13, weight: .regular))
@@ -27,13 +24,14 @@ struct SettingsView: View {
 
                     Divider()
 
-                    settingsRow(icon: "bell",            label: "Notifications")          { showNotifications   = true }
-                    settingsRow(icon: "sparkles",        label: "AI Personalization")      { showPersonalization = true }
-                    settingsRow(icon: "paintpalette",    label: "Appearance")              { showAppearance      = true }
-                    settingsRow(icon: "info.circle",     label: "About")                   { showAbout           = true }
-                    settingsRow(icon: "hand.raised",     label: "Privacy")                 {}
+                    settingsRow(icon: "bell",              label: "Notifications")     { showNotifications   = true }
+                    settingsRow(icon: "sparkles",          label: "AI Personalization"){ showPersonalization  = true }
+                    settingsRow(icon: "lightbulb",         label: "Smart Light")       { showNotifications   = true }
+                    settingsRow(icon: "list.bullet.clipboard", label: "Decision Log")  { showDecisionLog     = true }
+                    settingsRow(icon: "info.circle",       label: "About")             { showAbout           = true }
+                    settingsRow(icon: "hand.raised",       label: "Privacy")           {}
                     settingsRow(icon: "questionmark.circle", label: "Help & Support",
-                                showDivider: false)                                        {}
+                                showDivider: false)                                    {}
                 }
                 .background(DuskTheme.settingsCard)
                 .cornerRadius(DuskTheme.cornerRadius)
@@ -43,15 +41,10 @@ struct SettingsView: View {
                 Spacer(minLength: 100)
             }
         }
-        .sheet(isPresented: $showNotifications) {
-            NotificationsSettingsView()
-        }
-        .sheet(isPresented: $showPersonalization) {
-            PersonalizationView()
-        }
-        .sheet(isPresented: $showAbout) {
-            AboutView()
-        }
+        .sheet(isPresented: $showNotifications)   { NotificationsSettingsView().environment(profile) }
+        .sheet(isPresented: $showPersonalization) { PersonalizationView().environment(profile) }
+        .sheet(isPresented: $showAbout)           { AboutView() }
+        .sheet(isPresented: $showDecisionLog)     { DecisionLogView().environment(profile) }
     }
 
     private func settingsRow(
@@ -82,7 +75,7 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - Notifications Settings
+// MARK: - Notifications + Smart Light Settings
 
 struct NotificationsSettingsView: View {
     @Environment(UserProfile.self) private var profile
@@ -93,20 +86,27 @@ struct NotificationsSettingsView: View {
             ZStack {
                 DuskTheme.background.ignoresSafeArea()
                 Form {
-                    Section {
+                    Section("Notifications") {
                         Toggle("Enable Notifications", isOn: Bindable(profile).notificationsEnabled)
                             .tint(DuskTheme.toggleTint)
                         Toggle("Dim Screen on Wind Down", isOn: Bindable(profile).dimScreenOnWindDown)
                             .tint(DuskTheme.toggleTint)
-                    }
-                    Section {
                         DatePicker("Bedtime", selection: Bindable(profile).bedtime,
                                    displayedComponents: .hourAndMinute)
+                    }
+                    Section("Smart Light") {
+                        TextField("Bulb IP (e.g. 192.168.1.42)", text: Bindable(profile).bulbHost)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        if SmartLightService.shared.isConnected {
+                            Label("Bulb connected", systemImage: "lightbulb.fill")
+                                .foregroundColor(DuskTheme.toggleTint)
+                        }
                     }
                 }
                 .scrollContentBackground(.hidden)
             }
-            .navigationTitle("Notifications")
+            .navigationTitle("Notifications & Light")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
@@ -135,11 +135,86 @@ struct PersonalizationView: View {
                 Form {
                     Section("Your Name") {
                         TextField("Name", text: Bindable(profile).name)
+                            .autocorrectionDisabled()
+                    }
+                    Section {
+                        SecureField("Groq API Key", text: Bindable(profile).groqAPIKey)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    } header: {
+                        Text("Groq API Key (free at console.groq.com)")
+                    } footer: {
+                        Text("Used to generate personalized routines. If left blank, Dusk uses a local fallback.")
                     }
                 }
                 .scrollContentBackground(.hidden)
             }
             .navigationTitle("AI Personalization")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .foregroundColor(DuskTheme.textPrimary)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Decision Log
+
+struct DecisionLogView: View {
+    @Environment(UserProfile.self) private var profile
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                DuskTheme.background.ignoresSafeArea()
+                if profile.decisionLog.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "list.bullet.clipboard")
+                            .font(.system(size: 48))
+                            .foregroundColor(DuskTheme.textSecondary)
+                        Text("No decisions logged yet.\nComplete an evening check-in to start.")
+                            .font(DuskTheme.bodyFont())
+                            .foregroundColor(DuskTheme.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+                } else {
+                    List(profile.decisionLog.reversed()) { entry in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(entry.timestamp.formatted(date: .abbreviated, time: .shortened))
+                                    .font(DuskTheme.captionFont())
+                                    .foregroundColor(DuskTheme.textSecondary)
+                                Spacer()
+                                Text(entry.suppressed ? "Suppressed" : "Sent")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(entry.suppressed ? .orange : DuskTheme.toggleTint)
+                            }
+                            Text("Rule: \(entry.ruleFired)")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(DuskTheme.textPrimary)
+                            Text("Stress \(entry.stressLevel)/5 · Phone: \(entry.phoneUse) · \(entry.minutesToBed) min to bed")
+                                .font(DuskTheme.captionFont())
+                                .foregroundColor(DuskTheme.textSecondary)
+                            if !entry.routineText.isEmpty {
+                                Text(entry.routineText)
+                                    .font(DuskTheme.captionFont())
+                                    .foregroundColor(DuskTheme.textSecondary)
+                                    .italic()
+                            }
+                        }
+                        .padding(.vertical, 4)
+                        .listRowBackground(DuskTheme.cardBackground)
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .navigationTitle("Decision Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {

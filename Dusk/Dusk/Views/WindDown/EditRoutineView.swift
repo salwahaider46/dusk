@@ -5,6 +5,7 @@ struct EditRoutineView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        @Bindable var profile = profile
         NavigationStack {
             ZStack {
                 DuskTheme.background.ignoresSafeArea()

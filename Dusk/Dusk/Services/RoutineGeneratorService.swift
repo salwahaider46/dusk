@@ -1,0 +1,115 @@
+import Foundation
+
+// MARK: - Activity library (fallback if AI unavailable)
+let activityLibrary: [String] = [
+    "4-7-8 breathing: inhale 4 s, hold 7 s, exhale 8 s — repeat 4 times.",
+    "Body-scan meditation: starting at your feet, slowly relax each muscle group upward.",
+    "Gratitude journal: write down 3 things that went well today.",
+    "Light stretching: gentle neck rolls and shoulder drops for 5 minutes.",
+    "Put your phone face-down and read a physical book for 10 minutes.",
+    "Make a warm, caffeine-free drink and sit quietly away from screens.",
+    "Progressive muscle relaxation: tense and release each muscle group for 5 s.",
+    "Deep belly breathing: 5 slow breaths, expanding your stomach fully each time.",
+]
+
+// MARK: - Groq request/response models
+
+private struct GroqRequest: Encodable {
+    let model      : String
+    let messages   : [GroqMessage]
+    let max_tokens : Int
+    let temperature: Double
+}
+
+private struct GroqMessage: Encodable {
+    let role   : String
+    let content: String
+}
+
+private struct GroqResponse: Decodable {
+    struct Choice: Decodable {
+        struct Message: Decodable { let content: String }
+        let message: Message
+    }
+    let choices: [Choice]
+}
+
+// MARK: - Service
+
+final class RoutineGeneratorService {
+    static let shared = RoutineGeneratorService()
+    private init() {}
+
+    private let endpoint = "https://api.groq.com/openai/v1/chat/completions"
+    private let model    = "llama-3.3-70b-versatile"
+
+    /// Generates a personalized 2–3 sentence wind-down routine.
+    /// Falls back to a local activity if the API key is missing or the call fails.
+    func generate(
+        stress       : Int,
+        phoneUse     : PhoneUseLevel,
+        minutesToBed : Int,
+        apiKey       : String
+    ) async -> String {
+        guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
+            return localFallback(stress: stress, phoneUse: phoneUse)
+        }
+
+        let userContext = """
+        The user has \(minutesToBed) minutes until their target bedtime. \
+        Stress level: \(stress)/5. Phone use in the last hour: \(phoneUse.rawValue).
+        """
+
+        let systemPrompt = """
+        You are Dusk, a calm evening sleep companion. \
+        Suggest one short, concrete wind-down activity (2–3 sentences max). \
+        Choose from: breathing exercises, body scan, journaling, light stretching, reading, warm drink, or progressive muscle relaxation. \
+        Do not mention screens. Be warm and brief.
+        """
+
+        let body = GroqRequest(
+            model      : model,
+            messages   : [
+                GroqMessage(role: "system", content: systemPrompt),
+                GroqMessage(role: "user",   content: userContext),
+            ],
+            max_tokens : 120,
+            temperature: 0.7
+        )
+
+        guard let url = URL(string: endpoint),
+              let data = try? JSONEncoder().encode(body) else {
+            return localFallback(stress: stress, phoneUse: phoneUse)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = data
+        request.timeoutInterval = 10
+
+        do {
+            let (responseData, _) = try await URLSession.shared.data(for: request)
+            let decoded = try JSONDecoder().decode(GroqResponse.self, from: responseData)
+            let text = decoded.choices.first?.message.content.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return text.isEmpty ? localFallback(stress: stress, phoneUse: phoneUse) : text
+        } catch {
+            return localFallback(stress: stress, phoneUse: phoneUse)
+        }
+    }
+
+    /// Rule-based local fallback: picks an activity based on stress + phone use
+    func localFallback(stress: Int, phoneUse: PhoneUseLevel) -> String {
+        if stress >= 4 {
+            return activityLibrary[0] // breathing for high stress
+        }
+        if phoneUse == .high {
+            return activityLibrary[7] // deep belly breathing to step away from phone
+        }
+        if stress >= 3 {
+            return activityLibrary[1] // body scan for moderate stress
+        }
+        return activityLibrary.randomElement() ?? activityLibrary[2]
+    }
+}
