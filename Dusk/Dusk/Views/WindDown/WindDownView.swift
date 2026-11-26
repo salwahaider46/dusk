@@ -6,6 +6,7 @@ struct WindDownView: View {
     @State private var showSession = false
 
     var body: some View {
+        @Bindable var profile = profile
         ZStack {
             DuskTheme.background.ignoresSafeArea()
 
