@@ -13,6 +13,7 @@ struct DuskApp: App {
                         NotificationService.shared.requestAuthorization()
                         DecisionEngine.shared.scheduleAll(for: profile)
                         SmartLightService.shared.bulbHost = profile.bulbHost
+                        Task { await HealthKitService.shared.requestAuthorization() }
                     }
             } else {
                 OnboardingView()

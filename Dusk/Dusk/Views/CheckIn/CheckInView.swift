@@ -16,6 +16,10 @@ struct CheckInView: View {
 
     init(profile: UserProfile) {
         _bedtime = State(initialValue: profile.bedtime)
+        // Pre-fill stress from heart rate if available
+        if let hint = HealthKitService.shared.heartRateStressHint {
+            _stressLevel = State(initialValue: hint)
+        }
     }
 
     var body: some View {
