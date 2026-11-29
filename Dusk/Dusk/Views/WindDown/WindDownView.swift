@@ -41,9 +41,6 @@ struct WindDownView: View {
 
                     Button {
                         showSession = true
-                        if profile.dimScreenOnWindDown {
-                            BrightnessService.shared.dim()
-                        }
                     } label: {
                         Text("Wind Down")
                             .font(.system(size: 15, weight: .semibold))
@@ -57,9 +54,7 @@ struct WindDownView: View {
         .sheet(isPresented: $showEdit) {
             EditRoutineView()
         }
-        .fullScreenCover(isPresented: $showSession, onDismiss: {
-            BrightnessService.shared.restore()
-        }) {
+        .fullScreenCover(isPresented: $showSession) {
             WindDownSessionView()
         }
     }
