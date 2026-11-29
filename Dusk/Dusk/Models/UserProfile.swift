@@ -44,3 +44,12 @@ class UserProfile {
         routineItems         = RoutineItem.defaults
     }
 }
+extension UserProfile {
+    /// The saved bedtime's hour and minute placed on today's date.
+    var bedtimeToday: Date {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: bedtime)
+        var d = Calendar.current.date(bySettingHour: c.hour ?? 23, minute: c.minute ?? 0, second: 0, of: Date()) ?? bedtime
+        if d.timeIntervalSinceNow < -4 * 3600 { d = d.addingTimeInterval(86_400) }
+        return d
+    }
+}
