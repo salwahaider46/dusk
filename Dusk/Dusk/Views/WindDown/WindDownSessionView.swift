@@ -10,7 +10,8 @@ struct WindDownSessionView: View {
     @State private var isGenerating     : Bool               = false
     @State private var showBreathing    : BreathPattern?     = nil
     @State private var showMeditation   : Bool               = false
-
+    @State private var started = false
+    
     private let audio = AudioService.shared
 
     enum SessionTab: String, CaseIterable {
@@ -59,6 +60,12 @@ struct WindDownSessionView: View {
             }
         }
         .onDisappear { audio.stop() }
+        .onAppear {
+            guard !started else { return }
+            started = true
+            if profile.dimScreenOnWindDown { BrightnessService.shared.dim() }
+            Task { await SmartLightService.shared.dimAndWarm() }
+        }
         .fullScreenCover(item: $showBreathing) { pattern in
             BreathingView(pattern: pattern)
         }
@@ -66,13 +73,18 @@ struct WindDownSessionView: View {
             MeditationPickerView()
         }
     }
-
+    private func endSession() {
+        audio.stop()
+        BrightnessService.shared.restore()
+        Task { await SmartLightService.shared.turnOff() }
+        dismiss()
+    }	
     // MARK: - Header
 
     private var header: some View {
         HStack {
             Spacer()
-            Button { dismiss() } label: {
+            Button { endSession() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 26))
                     .foregroundColor(DuskTheme.textSecondary)
