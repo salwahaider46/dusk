@@ -108,6 +108,12 @@ struct NotificationsSettingsView: View {
                                 .foregroundColor(DuskTheme.toggleTint)
                         }
                     }
+                    Section("Testing") {
+                        Button("Clear saved check-ins and decisions", role: .destructive) {
+                            profile.checkIns = []
+                            profile.decisionLog = []
+                        }
+                    }	
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 }

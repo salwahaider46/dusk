@@ -29,8 +29,8 @@ class UserProfile {
 
     var sleepLogs   : [SleepLog]         = []
     var routineItems: [RoutineItem]
-    var checkIns    : [CheckInEntry]     = []
-    var decisionLog : [DecisionLogEntry] = []
+    var checkIns    : [CheckInEntry]     = [] { didSet { saveData() } }
+    var decisionLog : [DecisionLogEntry] = [] { didSet { saveData() } }
 
     init() {
         name                 = UserDefaults.standard.string(forKey: "dusk_name") ?? ""
@@ -42,6 +42,9 @@ class UserProfile {
         bulbHost             = UserDefaults.standard.string(forKey: "dusk_bulb_host") ?? ""
         hasOnboarded         = UserDefaults.standard.bool(forKey: "dusk_onboarded")
         routineItems         = RoutineItem.defaults
+        let saved = DataStore.load()
+        checkIns    = saved.checkIns
+        decisionLog = saved.decisionLog
     }
 }
 extension UserProfile {
