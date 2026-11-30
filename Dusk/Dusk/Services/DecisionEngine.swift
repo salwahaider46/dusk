@@ -4,7 +4,7 @@ import Foundation
 
 enum JITAIDecision {
     case suppress                     // user already winding down — no nudge
-    case presentNow(routine: String)  // ≤60 min to bed — show routine immediately
+    case presentNow(routine: String, entryId: UUID)  // ≤60 min to bed — show routine immediately
     case scheduleReminder(at: Date)   // early evening — set a later notification
 }
 
@@ -41,15 +41,16 @@ final class DecisionEngine {
                 minutesToBed: minutesToBed,
                 apiKey      : profile.groqAPIKey
             )
-            profile.decisionLog.append(DecisionLogEntry(
+            let entry = DecisionLogEntry(
                 ruleFired   : "within_60_min",
                 stressLevel : checkIn.stressLevel,
                 phoneUse    : checkIn.phoneUse.rawValue,
                 minutesToBed: minutesToBed,
                 routineText : routine,
                 suppressed  : false
-            ))
-            return .presentNow(routine: routine)
+            )
+            profile.decisionLog.append(entry)
+            return .presentNow(routine: routine, entryId: entry.id)
         }
 
         // Rule 3: Early evening → schedule a reminder 45 min before confirmed bedtime
