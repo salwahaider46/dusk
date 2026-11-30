@@ -11,8 +11,9 @@ struct CheckInView: View {
     @State private var alreadyWindingDown  : Bool          = false
 
     // Result state
-    @State private var isLoading  = false
-    @State private var decision   : JITAIDecision? = nil
+    @State private var isLoading        = false
+    @State private var decision         : JITAIDecision? = nil
+    @State private var timingRatingGiven = false
 
     init(profile: UserProfile) {
         _bedtime = State(initialValue: profile.bedtimeToday)
@@ -154,7 +155,7 @@ struct CheckInView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 
-            case .presentNow(let routine):
+            case .presentNow(let routine, let entryId):
                 Image(systemName: "moon.stars.fill")
                     .font(.system(size: 64))
                     .foregroundColor(DuskTheme.buttonLight)
@@ -170,6 +171,18 @@ struct CheckInView: View {
                     .background(DuskTheme.cardBackground)
                     .cornerRadius(DuskTheme.cornerRadius)
                     .padding(.horizontal)
+
+                if !timingRatingGiven {
+                    TimingRatingPrompt { positive in
+                        // nil = skipped/dismissed — unanswered is a valid state, not a blocker.
+                        if let positive {
+                            profile.recordTimingRating(for: entryId, positive: positive)
+                        }
+                        withAnimation { timingRatingGiven = true }
+                    }
+                    .padding(.horizontal)
+                    .transition(.opacity)
+                }
 
             case .scheduleReminder(let at):
                 Image(systemName: "bell.fill")
@@ -232,5 +245,42 @@ struct CheckInView: View {
         Text(text)
             .font(.system(size: 15, weight: .semibold))
             .foregroundColor(DuskTheme.textPrimary)
+    }
+}
+
+// MARK: - Timing rating prompt
+
+/// One-tap, dismissible prompt: "did this arrive at a good time?" Calls back
+/// with `true`/`false` for a rating, or `nil` if skipped — unanswered is a
+/// valid, expected state, never a blocker.
+private struct TimingRatingPrompt: View {
+    let onAnswer: (Bool?) -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Good time for this?")
+                .font(DuskTheme.captionFont())
+                .foregroundColor(DuskTheme.textSecondary)
+
+            Spacer()
+
+            Button { onAnswer(true) } label: {
+                Image(systemName: "hand.thumbsup.fill")
+                    .foregroundColor(DuskTheme.toggleTint)
+            }
+            Button { onAnswer(false) } label: {
+                Image(systemName: "hand.thumbsdown.fill")
+                    .foregroundColor(DuskTheme.textSecondary)
+            }
+            Button { onAnswer(nil) } label: {
+                Image(systemName: "xmark")
+                    .foregroundColor(DuskTheme.textSecondary.opacity(0.6))
+            }
+        }
+        .font(.system(size: 16))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(DuskTheme.cardBackground.opacity(0.6))
+        .cornerRadius(DuskTheme.cornerRadius)
     }
 }
