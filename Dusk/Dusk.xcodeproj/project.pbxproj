@@ -29,9 +29,22 @@
 		BC79E04A30B8466D0096110F /* DuskUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DuskUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		BC79E13630BE8F900096110F /* Exceptions for "Dusk" folder in "Dusk" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BC79E02F30B8466C0096110F /* Dusk */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BC79E03230B8466C0096110F /* Dusk */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BC79E13630BE8F900096110F /* Exceptions for "Dusk" folder in "Dusk" target */,
+			);
 			path = Dusk;
 			sourceTree = "<group>";
 		};
