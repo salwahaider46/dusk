@@ -15,7 +15,7 @@ struct CheckInView: View {
     @State private var decision   : JITAIDecision? = nil
 
     init(profile: UserProfile) {
-        _bedtime = State(initialValue: profile.bedtime)
+        _bedtime = State(initialValue: profile.bedtimeToday)
         // Pre-fill stress from heart rate if available
         if let hint = HealthKitService.shared.heartRateStressHint {
             _stressLevel = State(initialValue: hint)

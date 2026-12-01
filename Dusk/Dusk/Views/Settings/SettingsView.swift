@@ -80,7 +80,9 @@ struct SettingsView: View {
 struct NotificationsSettingsView: View {
     @Environment(UserProfile.self) private var profile
     @Environment(\.dismiss) private var dismiss
-
+    @AppStorage("dusk_govee_key") private var goveeKey = ""
+    @AppStorage("dusk_govee_sku") private var goveeSKU = ""
+    @AppStorage("dusk_govee_device") private var goveeDevice = ""	
     var body: some View {
         NavigationStack {
             ZStack {
@@ -95,14 +97,19 @@ struct NotificationsSettingsView: View {
                                    displayedComponents: .hourAndMinute)
                     }
                     Section("Smart Light") {
-                        TextField("Bulb IP (e.g. 192.168.1.42)", text: Bindable(profile).bulbHost)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
+                        SecureField("Govee API key", text: $goveeKey)
+                        TextField("Govee model (e.g. H618F)", text: $goveeSKU)
+                        TextField("Govee device ID", text: $goveeDevice)
+                        Button("Test: warm light") { Task { await SmartLightService.shared.dimAndWarm() } }
+                        Button("Test: restore") { Task { await SmartLightService.shared.restore() } }
+                        Button("Test: turn off") { Task { await SmartLightService.shared.turnOff() } }
                         if SmartLightService.shared.isConnected {
-                            Label("Bulb connected", systemImage: "lightbulb.fill")
+                            Label("Light connected", systemImage: "lightbulb.fill")
                                 .foregroundColor(DuskTheme.toggleTint)
                         }
                     }
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
                 }
                 .scrollContentBackground(.hidden)
             }
@@ -167,7 +174,9 @@ struct PersonalizationView: View {
 struct DecisionLogView: View {
     @Environment(UserProfile.self) private var profile
     @Environment(\.dismiss) private var dismiss
-
+    @AppStorage("dusk_govee_key") private var goveeKey = ""
+    @AppStorage("dusk_govee_sku") private var goveeSKU = ""
+    @AppStorage("dusk_govee_device") private var goveeDevice = ""
     var body: some View {
         NavigationStack {
             ZStack {

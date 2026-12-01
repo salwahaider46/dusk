@@ -406,9 +406,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Dusk/Dusk.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Dusk/Preview Content\"";
+				DEVELOPMENT_TEAM = R77R3N9DRC;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Dusk/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "";
@@ -437,9 +439,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Dusk/Dusk.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Dusk/Preview Content\"";
+				DEVELOPMENT_TEAM = R77R3N9DRC;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Dusk/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "";

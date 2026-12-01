@@ -88,7 +88,7 @@ struct HomeView: View {
     // MARK: - Helpers
 
     private var shouldShowCheckIn: Bool {
-        let mins = profile.bedtime.timeIntervalSince(Date()) / 60
+        let mins = profile.bedtimeToday.timeIntervalSince(Date()) / 60
         // Show check-in button within 90–0 minutes of bedtime, once per evening
         guard mins >= 0 && mins <= 90 else { return false }
         let today = Calendar.current.startOfDay(for: Date())
@@ -96,7 +96,7 @@ struct HomeView: View {
     }
 
     private var contextHint: String? {
-        let mins = Int(profile.bedtime.timeIntervalSince(Date()) / 60)
+        let mins = Int(profile.bedtimeToday.timeIntervalSince(Date()) / 60)
         if mins > 0 && mins <= 90 {
             return "Your bedtime is in \(mins) minute\(mins == 1 ? "" : "s")."
         }
