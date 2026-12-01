@@ -30,7 +30,7 @@ final class HealthKitService {
         ]
 
         do {
-            try await store.requestAuthorization(toShare: [], read: readTypes)
+            try await store.requestAuthorization(toShare: Set<HKSampleType>(), read: readTypes)
             isAuthorized = true
             await fetchAll()
         } catch {
