@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var showPersonalization = false
     @State private var showAbout           = false
     @State private var showDecisionLog     = false
+    @State private var showExport          = false
 
     var body: some View {
         ZStack {
@@ -28,6 +29,7 @@ struct SettingsView: View {
                     settingsRow(icon: "sparkles",          label: "AI Personalization"){ showPersonalization  = true }
                     settingsRow(icon: "lightbulb",         label: "Smart Light")       { showNotifications   = true }
                     settingsRow(icon: "list.bullet.clipboard", label: "Decision Log")  { showDecisionLog     = true }
+                    settingsRow(icon: "square.and.arrow.up", label: "Export Study Data") { showExport        = true }
                     settingsRow(icon: "info.circle",       label: "About")             { showAbout           = true }
                     settingsRow(icon: "hand.raised",       label: "Privacy")           {}
                     settingsRow(icon: "questionmark.circle", label: "Help & Support",
@@ -45,6 +47,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showPersonalization) { PersonalizationView().environment(profile) }
         .sheet(isPresented: $showAbout)           { AboutView() }
         .sheet(isPresented: $showDecisionLog)     { DecisionLogView().environment(profile) }
+        .sheet(isPresented: $showExport)          { ExportStudyDataView().environment(profile) }
     }
 
     private func settingsRow(
@@ -232,6 +235,95 @@ struct DecisionLogView: View {
                         .foregroundColor(DuskTheme.textPrimary)
                 }
             }
+        }
+    }
+}
+
+// MARK: - Export Study Data
+
+struct ExportStudyDataView: View {
+    @Environment(UserProfile.self) private var profile
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var csvURL     : URL?
+    @State private var jsonURL    : URL?
+    @State private var exportError: String?
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                DuskTheme.background.ignoresSafeArea()
+                Form {
+                    Section {
+                        TextField("Participant ID", text: Bindable(profile).participantID)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                    } header: {
+                        Text("Participant ID")
+                    } footer: {
+                        Text("Included in exported files so we can tell participants apart without collecting names.")
+                    }
+
+                    Section {
+                        if let exportError {
+                            Text(exportError)
+                                .font(DuskTheme.captionFont())
+                                .foregroundColor(.red)
+                        }
+                        Button("Prepare Export") { prepareExport() }
+                        if let csvURL {
+                            ShareLink(item: csvURL) {
+                                Label("Share CSV (decision log)", systemImage: "doc.text")
+                            }
+                        }
+                        if let jsonURL {
+                            ShareLink(item: jsonURL) {
+                                Label("Share JSON (full dataset)", systemImage: "doc.badge.gearshape")
+                            }
+                        }
+                    } footer: {
+                        Text("Exports check-ins, decisions, sleep logs and your routine. No name or API keys are included.")
+                    }
+                }
+                .scrollContentBackground(.hidden)
+            }
+            .navigationTitle("Export Study Data")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .foregroundColor(DuskTheme.textPrimary)
+                }
+            }
+        }
+    }
+
+    private func prepareExport() {
+        exportError = nil
+        let bundle = StudyExporter.makeBundle(
+            participantID: profile.participantID,
+            checkIns     : profile.checkIns,
+            decisionLog  : profile.decisionLog,
+            sleepLogs    : profile.sleepLogs,
+            routineItems : profile.routineItems
+        )
+        guard let csvData = StudyExporter.csvData(for: bundle),
+              let jsonData = StudyExporter.jsonData(for: bundle) else {
+            exportError = "Couldn't prepare the export. Try again."
+            return
+        }
+
+        let stamp = Int(Date().timeIntervalSince1970)
+        let newCSVURL  = FileManager.default.temporaryDirectory.appendingPathComponent("dusk_export_\(stamp).csv")
+        let newJSONURL = FileManager.default.temporaryDirectory.appendingPathComponent("dusk_export_\(stamp).json")
+        do {
+            try csvData.write(to: newCSVURL, options: .atomic)
+            try jsonData.write(to: newJSONURL, options: .atomic)
+            csvURL  = newCSVURL
+            jsonURL = newJSONURL
+        } catch {
+            exportError = "Couldn't write export files."
         }
     }
 }
