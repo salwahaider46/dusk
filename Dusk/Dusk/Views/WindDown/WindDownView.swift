@@ -4,7 +4,8 @@ struct WindDownView: View {
     @Environment(UserProfile.self) private var profile
     @State private var showEdit    = false
     @State private var showSession = false
-
+    @State private var showFinishPrompt = false
+    
     var body: some View {
         @Bindable var profile = profile
         ZStack {
@@ -40,6 +41,7 @@ struct WindDownView: View {
                     }
 
                     Button {
+                        profile.logEvent(.routineStarted)
                         showSession = true
                     } label: {
                         Text("Wind Down")
@@ -54,8 +56,17 @@ struct WindDownView: View {
         .sheet(isPresented: $showEdit) {
             EditRoutineView()
         }
-        .fullScreenCover(isPresented: $showSession) {
+        .fullScreenCover(isPresented: $showSession, onDismiss: {
+            showFinishPrompt = true
+        }) {
             WindDownSessionView()
+        }
+        .confirmationDialog("Did you finish your routine?",
+                            isPresented: $showFinishPrompt,
+                            titleVisibility: .visible) {
+            Button("Yes, I finished") { profile.logEvent(.routineCompletedYes) }
+            Button("Not really")      { profile.logEvent(.routineCompletedNo) }
+            Button("Skip", role: .cancel) { }
         }
     }
 }

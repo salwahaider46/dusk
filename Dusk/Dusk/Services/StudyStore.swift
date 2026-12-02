@@ -6,6 +6,7 @@ enum StudyCollection: String {
     case decisionLog  = "decisionlog"
     case sleepLogs    = "sleeplogs"
     case routineItems = "routineitems"
+    case events       = "events"
 }
 
 /// JSON persistence for study data (check-ins, decision log, sleep logs, routine items).

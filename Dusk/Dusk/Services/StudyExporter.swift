@@ -16,6 +16,7 @@ struct StudyExporter {
         var decisionLog    : [DecisionLogEntry]
         var sleepLogs      : [SleepLog]
         var routineItems   : [RoutineItem]
+        var events         : [StudyEvent] = []
     }
 
     static func makeBundle(
@@ -23,7 +24,8 @@ struct StudyExporter {
         checkIns: [CheckInEntry],
         decisionLog: [DecisionLogEntry],
         sleepLogs: [SleepLog],
-        routineItems: [RoutineItem]
+        routineItems: [RoutineItem],
+        events: [StudyEvent] = []
     ) -> ExportBundle {
         ExportBundle(
             participantID: participantID,
@@ -32,7 +34,8 @@ struct StudyExporter {
             checkIns      : checkIns,
             decisionLog   : decisionLog,
             sleepLogs     : sleepLogs,
-            routineItems  : routineItems
+            routineItems  : routineItems,
+            events        : events
         )
     }
 

@@ -5,7 +5,8 @@ struct HomeView: View {
     @Binding var selectedTab: Int
     @State private var showWindDownSession = false
     @State private var showCheckIn         = false
-
+    @State private var showFinishPrompt    = false
+    
     var body: some View {
         ZStack {
             DuskTheme.background.ignoresSafeArea()
@@ -56,10 +57,12 @@ struct HomeView: View {
                             .foregroundColor(DuskTheme.textDark)
                             .duskPillButton()
                         }
+                        .onAppear { profile.logEventOncePerDay(.checkInPromptShown) }
                     }
 
                     // Start Wind Down
                     Button {
+                        profile.logEvent(.routineStarted)
                         showWindDownSession = true
                     } label: {
                         HStack(spacing: 10) {
@@ -79,9 +82,18 @@ struct HomeView: View {
             CheckInView(profile: profile)
                 .environment(profile)
         }
-        .fullScreenCover(isPresented: $showWindDownSession) {
+        .fullScreenCover(isPresented: $showWindDownSession, onDismiss: {
+            showFinishPrompt = true
+        }) {
             WindDownSessionView()
                 .environment(profile)
+        }
+        .confirmationDialog("Did you finish your routine?",
+                            isPresented: $showFinishPrompt,
+                            titleVisibility: .visible) {
+            Button("Yes, I finished") { profile.logEvent(.routineCompletedYes) }
+            Button("Not really")      { profile.logEvent(.routineCompletedNo) }
+            Button("Skip", role: .cancel) { }
         }
     }
 

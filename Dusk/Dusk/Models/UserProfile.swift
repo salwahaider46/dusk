@@ -107,7 +107,15 @@ class UserProfile {
         get { access(keyPath: \.decisionLog); return _decisionLog }
         set { withMutation(keyPath: \.decisionLog) { _decisionLog = newValue } }
     }
-
+    
+    @ObservationIgnored private var _events: [StudyEvent] = [] {
+        didSet { StudyStore.save(_events, collection: .events) }
+    }
+    var events: [StudyEvent] {
+        get { access(keyPath: \.events); return _events }
+        set { withMutation(keyPath: \.events) { _events = newValue } }
+    }
+    
     init() {
         name                 = UserDefaults.standard.string(forKey: "dusk_name") ?? ""
         let storedBedtime    = UserDefaults.standard.object(forKey: "dusk_bedtime") as? Date
@@ -125,6 +133,7 @@ class UserProfile {
         sleepLogs    = StudyStore.load(SleepLog.self, collection: .sleepLogs) ?? []
         checkIns     = StudyStore.load(CheckInEntry.self, collection: .checkIns) ?? []
         decisionLog  = StudyStore.load(DecisionLogEntry.self, collection: .decisionLog) ?? []
+        events       = StudyStore.load(StudyEvent.self, collection: .events) ?? []
         routineItems = StudyStore.load(RoutineItem.self, collection: .routineItems) ?? RoutineItem.defaults
     }
 }
@@ -145,5 +154,19 @@ extension UserProfile {
         var d = Calendar.current.date(bySettingHour: c.hour ?? 23, minute: c.minute ?? 0, second: 0, of: Date()) ?? bedtime
         if d.timeIntervalSinceNow < -4 * 3600 { d = d.addingTimeInterval(86_400) }
         return d
+    }
+}
+
+extension UserProfile {
+    func logEvent(_ kind: StudyEventKind) {
+        events.append(StudyEvent(kind: kind))
+    }
+
+    /// For the check-in prompt: logs at most once per calendar day, so
+    /// reopening Home doesn't inflate the "prompts shown" count.
+    func logEventOncePerDay(_ kind: StudyEventKind) {
+        let cal = Calendar.current
+        guard !events.contains(where: { $0.kind == kind && cal.isDateInToday($0.timestamp) }) else { return }
+        logEvent(kind)
     }
 }
