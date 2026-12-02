@@ -41,7 +41,7 @@ final class RoutineGeneratorService {
     private init() {}
 
     private let endpoint = "https://api.groq.com/openai/v1/chat/completions"
-    private let model    = "llama-3.3-70b-versatile"
+    private let model    = "openai/gpt-oss-120b"
 
     /// Generates a personalized 2–3 sentence wind-down routine.
     /// Falls back to a local activity if the API key is missing or the call fails.
@@ -73,7 +73,7 @@ final class RoutineGeneratorService {
                 GroqMessage(role: "system", content: systemPrompt),
                 GroqMessage(role: "user",   content: userContext),
             ],
-            max_tokens : 120,
+            max_tokens : 600,
             temperature: 0.7
         )
 
@@ -90,7 +90,10 @@ final class RoutineGeneratorService {
         request.timeoutInterval = 10
 
         do {
-            let (responseData, _) = try await URLSession.shared.data(for: request)
+            let (responseData, resp) = try await URLSession.shared.data(for: request)
+            if (resp as? HTTPURLResponse)?.statusCode != 200 {
+                print("Groq HTTP", (resp as? HTTPURLResponse)?.statusCode ?? -1, String(data: responseData, encoding: .utf8) ?? "")
+            }
             let decoded = try JSONDecoder().decode(GroqResponse.self, from: responseData)
             let text = decoded.choices.first?.message.content.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return text.isEmpty ? localFallback(stress: stress, phoneUse: phoneUse) : text
