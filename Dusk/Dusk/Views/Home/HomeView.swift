@@ -5,6 +5,8 @@ struct HomeView: View {
     @Binding var selectedTab: Int
     @State private var showWindDownSession = false
     @State private var showCheckIn         = false
+    @State private var aiInsight           : String = ""
+    @State private var loadingInsight      = false
 
     var body: some View {
         ZStack {
@@ -37,6 +39,32 @@ struct HomeView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
                         .padding(.top, 16)
+                }
+
+                // AI insight card
+                if loadingInsight {
+                    ProgressView()
+                        .tint(DuskTheme.textSecondary)
+                        .padding(.top, 24)
+                } else if !aiInsight.isEmpty {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "sparkles")
+                            .foregroundColor(DuskTheme.buttonLight)
+                            .font(.system(size: 14))
+                            .padding(.top, 2)
+                        Text(aiInsight)
+                            .font(DuskTheme.captionFont())
+                            .foregroundColor(DuskTheme.textSecondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(DuskTheme.cardBackground)
+                    .cornerRadius(DuskTheme.cornerRadius)
+                    .padding(.horizontal, DuskTheme.padding)
+                    .padding(.top, 20)
+                    .transition(.opacity)
                 }
 
                 Spacer()
@@ -82,6 +110,26 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $showWindDownSession) {
             WindDownSessionView()
                 .environment(profile)
+        }
+        .onAppear { loadAIInsight() }
+    }
+
+    private func loadAIInsight() {
+        guard !profile.groqAPIKey.trimmingCharacters(in: .whitespaces).isEmpty,
+              aiInsight.isEmpty, !loadingInsight else { return }
+        loadingInsight = true
+        let hk = HealthKitService.shared
+        Task {
+            let insight = await RoutineGeneratorService.shared.generateInsight(
+                sleep    : hk.lastNightSleep,
+                heartRate: hk.latestHeartRate,
+                steps    : hk.todaySteps,
+                apiKey   : profile.groqAPIKey
+            )
+            await MainActor.run {
+                withAnimation { aiInsight = insight }
+                loadingInsight = false
+            }
         }
     }
 
