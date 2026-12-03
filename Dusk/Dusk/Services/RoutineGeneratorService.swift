@@ -45,17 +45,19 @@ final class RoutineGeneratorService {
 
     /// Generates a personalized 2–3 sentence wind-down routine.
     /// Falls back to a local activity if the API key is missing or the call fails.
+    /// Pass `userMessage` to override the auto-generated context with the user's own words.
     func generate(
         stress       : Int,
         phoneUse     : PhoneUseLevel,
         minutesToBed : Int,
-        apiKey       : String
+        apiKey       : String,
+        userMessage  : String? = nil
     ) async -> String {
         guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
             return localFallback(stress: stress, phoneUse: phoneUse)
         }
 
-        let userContext = """
+        let userContent = userMessage ?? """
         The user has \(minutesToBed) minutes until their target bedtime. \
         Stress level: \(stress)/5. Phone use in the last hour: \(phoneUse.rawValue).
         """
@@ -71,7 +73,7 @@ final class RoutineGeneratorService {
             model      : model,
             messages   : [
                 GroqMessage(role: "system", content: systemPrompt),
-                GroqMessage(role: "user",   content: userContext),
+                GroqMessage(role: "user",   content: userContent),
             ],
             max_tokens : 600,
             temperature: 0.7
@@ -99,6 +101,52 @@ final class RoutineGeneratorService {
             return text.isEmpty ? localFallback(stress: stress, phoneUse: phoneUse) : text
         } catch {
             return localFallback(stress: stress, phoneUse: phoneUse)
+        }
+    }
+
+    /// Generates a short personalized evening insight based on HealthKit data.
+    func generateInsight(
+        sleep     : Double?,
+        heartRate : Double?,
+        steps     : Double?,
+        apiKey    : String
+    ) async -> String {
+        guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else { return "" }
+
+        var context = "Evening health snapshot: "
+        if let s = sleep    { context += "last night's sleep was \(String(format: "%.1f", s)) hours. " }
+        if let h = heartRate { context += "latest heart rate is \(Int(h)) bpm. " }
+        if let t = steps    { context += "step count today is \(Int(t)). " }
+        context += "Give one warm, specific sentence of encouragement or advice for tonight's wind-down."
+
+        let systemPrompt = "You are Dusk, a calm sleep companion. Reply with exactly one sentence — warm, specific, and actionable. No lists. No greetings."
+
+        let body = GroqRequest(
+            model      : model,
+            messages   : [
+                GroqMessage(role: "system", content: systemPrompt),
+                GroqMessage(role: "user",   content: context),
+            ],
+            max_tokens : 60,
+            temperature: 0.8
+        )
+
+        guard let url = URL(string: endpoint),
+              let data = try? JSONEncoder().encode(body) else { return "" }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = data
+        request.timeoutInterval = 10
+
+        do {
+            let (responseData, _) = try await URLSession.shared.data(for: request)
+            let decoded = try JSONDecoder().decode(GroqResponse.self, from: responseData)
+            return decoded.choices.first?.message.content.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        } catch {
+            return ""
         }
     }
 

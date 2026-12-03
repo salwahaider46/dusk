@@ -311,15 +311,18 @@ struct WindDownSessionView: View {
     private func sendAIPrompt() {
         guard !aiPrompt.isEmpty else { return }
         isGenerating = true
-        let prompt = aiPrompt
-        aiPrompt   = ""
+        let prompt       = aiPrompt
+        aiPrompt         = ""
+        let stress       = HealthKitService.shared.heartRateStressHint ?? 2
+        let minutesToBed = Int(max(0, profile.bedtimeToday.timeIntervalSince(Date()) / 60))
 
         Task {
             let reply = await RoutineGeneratorService.shared.generate(
-                stress      : 2,
-                phoneUse    : .low,
-                minutesToBed: 30,
-                apiKey      : profile.groqAPIKey
+                stress      : stress,
+                phoneUse    : .medium,
+                minutesToBed: minutesToBed,
+                apiKey      : profile.groqAPIKey,
+                userMessage : prompt
             )
             await MainActor.run {
                 withAnimation { aiReply = reply }
