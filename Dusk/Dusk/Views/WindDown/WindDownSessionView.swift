@@ -269,7 +269,7 @@ struct WindDownSessionView: View {
 
     private var aiBar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Let AI create a playlist")
+            Text("Ask Dusk for an idea")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(DuskTheme.textSecondary)
                 .padding(.horizontal, DuskTheme.padding)
@@ -283,7 +283,7 @@ struct WindDownSessionView: View {
             }
 
             HStack(spacing: 12) {
-                TextField("What would you like?", text: $aiPrompt)
+                TextField("e.g. something calming for a busy mind", text: $aiPrompt)
                     .font(DuskTheme.bodyFont())
                     .foregroundColor(DuskTheme.textDark)
                     .padding(12)

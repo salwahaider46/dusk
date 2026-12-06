@@ -56,7 +56,6 @@ final class RoutineGeneratorService {
         guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
             return localFallback(stress: stress, phoneUse: phoneUse)
         }
-
         let userContent = userMessage ?? """
         The user has \(minutesToBed) minutes until their target bedtime. \
         Stress level: \(stress)/5. Phone use in the last hour: \(phoneUse.rawValue).
@@ -112,6 +111,7 @@ final class RoutineGeneratorService {
         apiKey    : String
     ) async -> String {
         guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else { return "" }
+        guard sleep != nil || heartRate != nil || steps != nil else { return "" }		
 
         var context = "Evening health snapshot: "
         if let s = sleep    { context += "last night's sleep was \(String(format: "%.1f", s)) hours. " }
@@ -127,7 +127,7 @@ final class RoutineGeneratorService {
                 GroqMessage(role: "system", content: systemPrompt),
                 GroqMessage(role: "user",   content: context),
             ],
-            max_tokens : 60,
+            max_tokens : 400,
             temperature: 0.8
         )
 
@@ -142,7 +142,10 @@ final class RoutineGeneratorService {
         request.timeoutInterval = 10
 
         do {
-            let (responseData, _) = try await URLSession.shared.data(for: request)
+            let (responseData, resp) = try await URLSession.shared.data(for: request)
+            if (resp as? HTTPURLResponse)?.statusCode != 200 {
+                print("Groq insight HTTP", (resp as? HTTPURLResponse)?.statusCode ?? -1, String(data: responseData, encoding: .utf8) ?? "")
+            }
             let decoded = try JSONDecoder().decode(GroqResponse.self, from: responseData)
             return decoded.choices.first?.message.content.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         } catch {
