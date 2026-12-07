@@ -14,4 +14,8 @@ struct DecisionLogEntry: Identifiable, Codable {
     // valid, expected state, not a blocker.
     var timingRatingPositive   : Bool? = nil  // true = "good time", false = "bad time"
     var timingRatingAnsweredAt : Date? = nil
+    // Rule-based light plan for this decision. nil = no plan made.
+    var lightBrightness      : Int?  = nil
+    var lightOffAfterMinutes : Int?  = nil
+    var lightAccepted        : Bool? = nil   // true = tapped "Dim my lights"
 }

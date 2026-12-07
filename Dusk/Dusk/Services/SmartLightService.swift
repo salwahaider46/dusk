@@ -20,17 +20,40 @@ final class SmartLightService {
         (UserDefaults.standard.string(forKey: key) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func dimAndWarm() async {
+    private var offTask: Task<Void, Never>?
+    private var plannedBrightness: Int?
+
+    @discardableResult
+    func dimAndWarm() async -> Bool {
+        let level = plannedBrightness ?? 20
         if usesGoveeCloud {
-            await govee("devices.capabilities.on_off", "powerSwitch", 1)
-            await govee("devices.capabilities.range", "brightness", 20)
-            await govee("devices.capabilities.color_setting", "colorRgb", 16747560)
+            let a = await govee("devices.capabilities.on_off", "powerSwitch", 1)
+            let b = await govee("devices.capabilities.range", "brightness", level)
+            let c = await govee("devices.capabilities.color_setting", "colorRgb", 16747560)
+            return a && b && c
         } else if isConnected {
-            await sendLAN(payload: ["brightness": 20, "colorTemp": 2700, "power": true])
+            await sendLAN(payload: ["brightness": level, "colorTemp": 2700, "power": true])
+            return true
+        }
+        return false
+    }
+
+    /// Rule-based plan: dim now, turn off after `offAfterMinutes`.
+    /// The off timer only runs while the app stays alive; iOS may suspend it otherwise.
+    func dim(brightness: Int, offAfterMinutes: Int) async {
+        offTask?.cancel()
+        plannedBrightness = brightness
+        await dimAndWarm()
+        offTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(offAfterMinutes) * 60 * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.sendOff()
+            self?.plannedBrightness = nil
         }
     }
 
     func restore() async {
+        offTask?.cancel(); offTask = nil; plannedBrightness = nil
         if usesGoveeCloud {
             await govee("devices.capabilities.range", "brightness", 100)
             await govee("devices.capabilities.color_setting", "colorRgb", 16774373)
@@ -38,8 +61,13 @@ final class SmartLightService {
             await sendLAN(payload: ["brightness": 100, "colorTemp": 4000, "power": true])
         }
     }
-    
+
     func turnOff() async {
+        offTask?.cancel(); offTask = nil; plannedBrightness = nil
+        await sendOff()
+    }
+
+    private func sendOff() async {
         if usesGoveeCloud {
             await govee("devices.capabilities.on_off", "powerSwitch", 0)
         } else if isConnected {

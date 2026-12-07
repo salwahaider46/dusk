@@ -11,7 +11,7 @@ struct WindDownSessionView: View {
     @State private var showBreathing    : BreathPattern?     = nil
     @State private var showMeditation   : Bool               = false
     @State private var started = false
-    
+    @State private var lightStatus = ""
     private let audio = AudioService.shared
 
     enum SessionTab: String, CaseIterable {
@@ -39,7 +39,12 @@ struct WindDownSessionView: View {
                 header
                 tabBar
                     .padding(.bottom, 12)
-
+                if !lightStatus.isEmpty {
+                    Text(lightStatus)
+                        .font(DuskTheme.captionFont())
+                        .foregroundColor(DuskTheme.textSecondary)
+                        .padding(.bottom, 8)
+                }
                 ScrollView {
                     VStack(spacing: 12) {
                         switch selectedTab {
@@ -64,7 +69,12 @@ struct WindDownSessionView: View {
             guard !started else { return }
             started = true
             if profile.dimScreenOnWindDown { BrightnessService.shared.dim() }
-            Task { await SmartLightService.shared.dimAndWarm() }
+            Task {
+                guard SmartLightService.shared.isConnected else { return }
+                lightStatus = "Dimming your light…"
+                let ok = await SmartLightService.shared.dimAndWarm()
+                lightStatus = ok ? "Light dimmed" : "Couldn't reach your light"
+            }
         }
         .fullScreenCover(item: $showBreathing) { pattern in
             BreathingView(pattern: pattern)

@@ -41,7 +41,7 @@ final class DecisionEngine {
                 minutesToBed: minutesToBed,
                 apiKey      : profile.groqAPIKey
             )
-            let entry = DecisionLogEntry(
+            var entry = DecisionLogEntry(
                 ruleFired   : "within_60_min",
                 stressLevel : checkIn.stressLevel,
                 phoneUse    : checkIn.phoneUse.rawValue,
@@ -49,6 +49,9 @@ final class DecisionEngine {
                 routineText : routine,
                 suppressed  : false
             )
+            let plan = LightPlan.make(stress: checkIn.stressLevel, minutesToBed: minutesToBed)
+            entry.lightBrightness      = plan.brightness
+            entry.lightOffAfterMinutes = plan.offAfterMinutes
             profile.decisionLog.append(entry)
             return .presentNow(routine: routine, entryId: entry.id)
         }

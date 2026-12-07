@@ -212,6 +212,11 @@ struct DecisionLogView: View {
                             Text("Stress \(entry.stressLevel)/5 · Phone: \(entry.phoneUse) · \(entry.minutesToBed) min to bed")
                                 .font(DuskTheme.captionFont())
                                 .foregroundColor(DuskTheme.textSecondary)
+                            if let b = entry.lightBrightness, let m = entry.lightOffAfterMinutes {
+                                Text("Light plan: \(b)% · off in \(m) min" + (entry.lightAccepted == true ? " · accepted" : ""))
+                                    .font(DuskTheme.captionFont())
+                                    .foregroundColor(DuskTheme.textSecondary)
+                            }
                             if !entry.routineText.isEmpty {
                                 Text(entry.routineText)
                                     .font(DuskTheme.captionFont())
@@ -282,7 +287,7 @@ struct ExportStudyDataView: View {
                             }
                         }
                     } footer: {
-                        Text("Exports check-ins, decisions, sleep logs and your routine. No name or API keys are included.")
+                        Text("Exports check-ins, decisions, events, sleep logs and your routine. No name or API keys are included.")
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -306,7 +311,8 @@ struct ExportStudyDataView: View {
             checkIns     : profile.checkIns,
             decisionLog  : profile.decisionLog,
             sleepLogs    : profile.sleepLogs,
-            routineItems : profile.routineItems
+            routineItems : profile.routineItems,
+            events       : profile.events
         )
         guard let csvData = StudyExporter.csvData(for: bundle),
               let jsonData = StudyExporter.jsonData(for: bundle) else {

@@ -14,7 +14,8 @@ struct CheckInView: View {
     @State private var isLoading        = false
     @State private var decision         : JITAIDecision? = nil
     @State private var timingRatingGiven = false
-
+    @State private var lightDimmed = false
+    
     init(profile: UserProfile) {
         _bedtime = State(initialValue: profile.bedtimeToday)
         // Pre-fill stress from heart rate if available
@@ -171,7 +172,25 @@ struct CheckInView: View {
                     .background(DuskTheme.cardBackground)
                     .cornerRadius(DuskTheme.cornerRadius)
                     .padding(.horizontal)
+                if let plan = lightPlan(for: entryId), SmartLightService.shared.isConnected {
+                    Button {
+                        profile.recordLightChoice(for: entryId, accepted: true)
+                        lightDimmed = true
+                        Task { await SmartLightService.shared.dim(brightness: plan.brightness,
+                                                                  offAfterMinutes: plan.offAfterMinutes) }
+                    } label: {
+                        Label(lightDimmed ? "Lights dimmed" : "Dim my lights to \(plan.brightness)%",
+                              systemImage: "lightbulb.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(DuskTheme.textPrimary)
+                            .duskPillButton(dark: true)
+                    }
+                    .disabled(lightDimmed)
 
+                    Text("Turns off in \(plan.offAfterMinutes) min while Dusk stays open.")
+                        .font(DuskTheme.captionFont())
+                        .foregroundColor(DuskTheme.textSecondary)
+                }
                 if !timingRatingGiven {
                     TimingRatingPrompt { positive in
                         // nil = skipped/dismissed — unanswered is a valid state, not a blocker.
@@ -232,7 +251,11 @@ struct CheckInView: View {
             }
         }
     }
-
+    private func lightPlan(for entryId: UUID) -> LightPlan? {
+        guard let e = profile.decisionLog.first(where: { $0.id == entryId }),
+              let b = e.lightBrightness, let m = e.lightOffAfterMinutes else { return nil }
+        return LightPlan(brightness: b, offAfterMinutes: m)
+    }
     private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         content()
             .padding(DuskTheme.padding)
